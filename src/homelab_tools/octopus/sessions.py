@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
@@ -95,19 +96,36 @@ class OctopusGraphQLError(RuntimeError):
     """The API returned errors and no usable data."""
 
 
-def http_post(url: str, query: str, variables: Mapping[str, Any], token: str) -> dict[str, Any]:
-    """Default :data:`Post`: a JSON POST, returning the decoded body (including GraphQL errors)."""
+def http_post(
+    url: str, query: str, variables: Mapping[str, Any], token: str, attempts: int = 3, pause: float = 5.0
+) -> dict[str, Any]:
+    """Default :data:`Post`: a JSON POST, returning the decoded body (including GraphQL errors).
+
+    A timeout, connection error or server error (HTTP 5xx) is retried, up to ``attempts`` tries
+    ``pause`` seconds apart: the API occasionally takes too long to answer.
+    """
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = token
     body = json.dumps({"query": query, "variables": dict(variables)}).encode()
     request = urllib.request.Request(url, data=body, headers=headers)
-    try:
-        with urllib.request.urlopen(request, timeout=30) as resp:
-            result: dict[str, Any] = json.load(resp)
-    except urllib.error.HTTPError as exc:  # GraphQL validation errors come back as HTTP 400
-        result = json.loads(exc.read() or b"{}")
-    return result
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as resp:
+                result: dict[str, Any] = json.load(resp)
+                return result
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500:  # GraphQL validation errors come back as HTTP 400
+                errors: dict[str, Any] = json.loads(exc.read() or b"{}")
+                return errors
+            if attempt == attempts:
+                raise
+        except OSError:  # timeouts and connection errors
+            if attempt == attempts:
+                raise
+        log.warning("Octopus API request failed (try %d of %d); retrying in %.0f s", attempt, attempts, pause)
+        time.sleep(pause)
+    raise AssertionError("unreachable")
 
 
 def data(response: Mapping[str, Any], name: str) -> Any:

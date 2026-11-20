@@ -303,3 +303,39 @@ def test_battery_warned_survives_a_save(tmp_path: Path) -> None:
     state = State(battery_warned=["session:9"])
     state.save(tmp_path / "s.json")
     assert State.load(tmp_path / "s.json") == state
+
+
+def test_http_post_retries_timeouts_and_server_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    import urllib.error
+    import urllib.request
+
+    from homelab_tools.octopus import sessions
+
+    def http_error(code: int, body: bytes = b"") -> urllib.error.HTTPError:
+        return urllib.error.HTTPError("https://x", code, "err", {}, io.BytesIO(body))  # type: ignore[arg-type]
+
+    outcomes: list = []
+    calls: list = []
+
+    def urlopen(request, timeout):
+        calls.append(timeout)
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return io.BytesIO(outcome)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(sessions.time, "sleep", lambda s: None)
+    outcomes[:] = [TimeoutError("read timed out"), http_error(502), b'{"data": {"ok": 1}}']
+    assert sessions.http_post("https://x", "q", {}, "tok") == {"data": {"ok": 1}}
+    assert len(calls) == 3
+    # GraphQL errors (HTTP 400) are an answer, not retried
+    calls.clear()
+    outcomes[:] = [http_error(400, b'{"errors": [{"message": "bad"}]}')]
+    assert sessions.http_post("https://x", "q", {}, "tok") == {"errors": [{"message": "bad"}]}
+    assert len(calls) == 1
+    # three failures: give up with the last error
+    outcomes[:] = [TimeoutError("1"), TimeoutError("2"), TimeoutError("3")]
+    with pytest.raises(TimeoutError, match="3"):
+        sessions.http_post("https://x", "q", {}, "tok")

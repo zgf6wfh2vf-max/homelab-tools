@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.3
+
+* `octopus-sessions` retries a request that times out, can't connect or gets a server error (HTTP
+  5xx): up to three tries, 5 s apart, with a 60 s timeout (was one try, 30 s). On 18 Nov a single
+  slow answer failed the run and raised a failed-service alert.
+
 ## 0.17.2
 
 * `weekly-report`: a change under half a percent shows as "0%" in `weekly.json`, not "-0%".

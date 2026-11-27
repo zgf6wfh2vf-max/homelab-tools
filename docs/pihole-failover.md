@@ -50,7 +50,9 @@ CRON: "45 4 * * *"   # daily: every run rebuilds the blocklist database (hundred
 Install `keepalived` on both machines and use the files in
 [`examples/keepalived`](../examples/keepalived). The health check resolves a **local** DNS record,
 so an internet outage does not make both look unhealthy. The notify script sends an ntfy alert on
-failover.
+failover. It remembers each node's last state, so when the standby's health check fails while the
+primary still holds the address, the alert is a normal-priority "Backup DNS check failed - DNS was
+unaffected" rather than a high-priority failover.
 
 ## 4. Hand out the shared address
 

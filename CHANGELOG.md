@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+* `examples/keepalived/keepalived-notify-ntfy`: a failed health check on the standby (the node not
+  holding the shared address) now sends a normal-priority "Backup DNS check failed - DNS was
+  unaffected" instead of the high-priority "gave up the shared DNS address", which wrongly implied
+  a failover. The script keeps the last state in `/run/keepalived-dns.state`.
+
 ## 0.17.3
 
 * `octopus-sessions` retries a request that times out, can't connect or gets a server error (HTTP

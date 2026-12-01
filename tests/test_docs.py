@@ -33,6 +33,8 @@ from homelab_tools.solis.health import DayStats
 from homelab_tools.solis.health import display as solar_health_display
 from homelab_tools.solis.registers import REGISTER_BLOCKS, decode, display_fields
 from homelab_tools.tado.model import display as tado_display
+from homelab_tools.wifi.watch import State as WifiState
+from homelab_tools.wifi.watch import display as wifi_display
 
 DOCS = Path(__file__).parent.parent / "docs"
 README = Path(__file__).parent.parent / "README.md"
@@ -77,6 +79,7 @@ def documented(page: str) -> str:
         ),
         ("internet-monitor.md", [*internet_display(LineState(), SpeedState(), 0), "checked"]),
         ("ipv6-watch.md", [*ipv6_display([], {}), "checked"]),
+        ("wifi-watch.md", [*wifi_display(WifiState(), 0, 2, date(2026, 1, 1)), "checked"]),
         ("powerline-monitor.md", [*powerline_display({}, PowerlineState(), []), "checked"]),
         ("restic-restore-test.md", restore_display(Report()).keys()),
         ("weekly-report.md", weekly_display(WeekFigures(date(2026, 1, 5)), None).keys()),

@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
+
+* New `wifi-watch`: pings a few always-on Wi-Fi devices once a second and counts *freezes*, when
+  two or more go silent together for 5-60 s (the access point's radio stalling, rather than one
+  device). Daily counts, a `wifi.json` status, metrics per freeze, and an alert when a day goes
+  from "freezing" to "clear" (a router fix has landed) or back. It was written after a router's
+  2.4 GHz radio froze for 10-15 s every ~5 minutes; that broke video calls and stalled printing
+  while the internet looked fine.
 
 * `examples/keepalived/keepalived-notify-ntfy`: a failed health check on the standby (the node not
   holding the shared address) now sends a normal-priority "Backup DNS check failed - DNS was

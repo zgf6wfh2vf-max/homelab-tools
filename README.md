@@ -64,6 +64,7 @@ Grafana dashboards from the metrics in VictoriaMetrics (see [dashboards](docs/da
 | `powerline-monitor` | Every 5 min: devolo powerline link speeds, adapters offline, restarts and firmware updates | [powerline-monitor](docs/powerline-monitor.md) |
 | `internet-monitor` | Broadband outages (with router-vs-line cause), latency, speed tests 4x a day, monthly report for your provider | [internet-monitor](docs/internet-monitor.md) |
 | `ipv6-watch` | Every 5 min: alert when the router turns IPv6 back on or announces its own DNS server, so phones stop bypassing Pi-hole | [ipv6-watch](docs/ipv6-watch.md) |
+| `wifi-watch` | Counts Wi-Fi freezes (every watched device silent at once for 5-60 s) and alerts when a router fix makes them stop, or they come back | [wifi-watch](docs/wifi-watch.md) |
 | `restic-restore-test` | Monthly proof that the restic backup restores: a random sample, byte-compared with the originals, databases checked | [restic-restore-test](docs/restic-restore-test.md) |
 | `scripts/ssh-login-alert` | Phone alert for every SSH login, from PAM, never delaying the login | [ssh-login-alert](docs/ssh-login-alert.md) |
 | `scripts/sqlite-snapshot-backup` | Daily hard-link snapshots with consistent copies of live SQLite databases | [sqlite-snapshot-backup](docs/sqlite-snapshot-backup.md) |

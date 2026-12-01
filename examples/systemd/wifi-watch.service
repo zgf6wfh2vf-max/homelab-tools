@@ -1,0 +1,26 @@
+# wifi-watch.service - Count Wi-Fi freezes (every watched device silent at once); runs continuously
+# Install: see docs/wifi-watch.md. Settings live in /etc/homelab-tools/wifi-watch.env.
+[Unit]
+Description=Wi-Fi freeze watch
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/homelab-tools/bin/wifi-watch
+EnvironmentFile=/etc/homelab-tools/wifi-watch.env
+Restart=always
+RestartSec=30
+User=homelab
+Group=homelab
+# ping normally works unprivileged (net.ipv4.ping_group_range); this covers systems where it doesn't.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+StateDirectory=wifi-watch
+ReadWritePaths=/var/lib/homelab-status
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

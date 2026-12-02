@@ -44,6 +44,7 @@ PUBLISH_S = 60.0
 HOST_RE = re.compile(r"[\w.:-]{1,253}")
 LINE_RE = re.compile(r"^\[(\d+(?:\.\d+)?)\]\s+(.*)$")
 TIME_RE = re.compile(r"time=([\d.]+) ms")
+MERGE_S = 20.0  # a freeze starting this soon after the last one ended is the same freeze
 LATE_MS = 2000.0  # a reply slower than this was held up in a freeze: it says nothing about now
 
 Alert = tuple[str, str, str]  # title, message, priority
@@ -90,13 +91,19 @@ class Detector:
         need: How many must be silent together.
         min_s: How long they must be silent to count.
         max_s: Silences longer than this are outages or devices switched off, not freezes.
+        merge_s: A freeze that starts within this many seconds of the last one ending is the same
+            freeze (devices catch up unevenly as it ends), so a finished freeze is only reported
+            once this long has passed without another.
     """
 
-    def __init__(self, hosts: Sequence[str], need: int, min_s: float, max_s: float) -> None:
+    def __init__(
+        self, hosts: Sequence[str], need: int, min_s: float, max_s: float, merge_s: float = MERGE_S
+    ) -> None:
         """Start with every device answering."""
-        self.need, self.min_s, self.max_s = need, min_s, max_s
+        self.need, self.min_s, self.max_s, self.merge_s = need, min_s, max_s, merge_s
         self.silent_since: dict[str, float | None] = dict.fromkeys(hosts)
         self.current: tuple[float, set[str]] | None = None
+        self.ended: tuple[float, float, set[str]] | None = None
 
     def record(self, host: str, stamp: float, answered: bool) -> None:
         """Note one answer or miss from ``host``."""
@@ -110,7 +117,7 @@ class Detector:
         return sum(since is None for since in self.silent_since.values())
 
     def check(self, now: float) -> Freeze | None:
-        """A freeze that has just ended, if any."""
+        """A freeze that has ended, if any."""
         if self.current is None:
             silent = {
                 h: s
@@ -118,14 +125,25 @@ class Detector:
                 if s is not None and self.min_s <= now - s <= self.max_s
             }
             if len(silent) >= self.need:
-                self.current = (min(silent.values()), set(silent))
+                start, hosts = min(silent.values()), set(silent)
+                if self.ended is not None and start - self.ended[1] < self.merge_s:
+                    start, hosts = self.ended[0], hosts | self.ended[2]
+                self.ended = None
+                self.current = (start, hosts)
+                return None
+            if self.ended is not None and now - self.ended[1] >= self.merge_s:
+                start, end, hosts = self.ended
+                self.ended = None
+                return self._report(Freeze(start, end, len(hosts)))
             return None
         start, hosts = self.current
         hosts |= {h for h, s in self.silent_since.items() if s is not None and s >= start - 1}
-        if sum(self.silent_since[h] is not None for h in hosts) >= self.need:
-            return None
-        self.current = None
-        freeze = Freeze(start, now, len(hosts))
+        if sum(self.silent_since[h] is not None for h in hosts) < self.need:
+            self.current = None
+            self.ended = (start, now, hosts)
+        return None
+
+    def _report(self, freeze: Freeze) -> Freeze | None:
         if freeze.seconds > self.max_s:
             log.info("%d devices silent for %.0f s: an outage, not counted", freeze.hosts, freeze.seconds)
             return None

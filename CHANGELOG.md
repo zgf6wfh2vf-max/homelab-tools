@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.1
+
+* `wifi-watch` no longer counts one freeze twice. As a freeze ended, devices caught up unevenly,
+  and about one freeze in seven was logged again as a second, shorter one a few seconds later. A
+  freeze that starts within 20 s of the last one ending is now part of it, so each freeze is
+  logged and counted 20 s after it ends.
+
 ## 0.18.0
 
 * New `wifi-watch`: pings a few always-on Wi-Fi devices once a second and counts *freezes*, when

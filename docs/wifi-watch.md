@@ -21,6 +21,11 @@ When a freeze ends, the access point releases the traffic it held back, so repli
 several seconds arrive in a burst. A reply slower than 2 s only shows the device answered back
 then, not that it's answering now, so it doesn't end the freeze.
 
+Devices don't all catch up at the same moment as a freeze ends, so one can look like two: three
+devices silent, then two of them silent again a few seconds later. A freeze that starts within
+20 s of the last one ending is counted as part of it. So each freeze is logged and counted
+20 s after it ends.
+
 **Why it exists:** a router firmware fault made its 2.4 GHz radio pause for 10-15 s roughly every
 5 minutes, around the clock. Changing channel, turning off "Wi-Fi optimisation" and restarting
 didn't help. Counting the freezes gives the provider hard evidence, and the alert below says when

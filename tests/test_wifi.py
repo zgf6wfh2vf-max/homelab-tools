@@ -41,11 +41,30 @@ def test_parse_line() -> None:
 
 def test_devices_silent_together_are_a_freeze() -> None:
     detector = Detector(HOSTS, need=2, min_s=5, max_s=60)
-    freezes = feed(detector, {"plug-a": (10, 22), "plug-b": (10, 23), "plug-c": (11, 22)}, 40)
+    freezes = feed(detector, {"plug-a": (10, 22), "plug-b": (10, 23), "plug-c": (11, 22)}, 50)
     assert len(freezes) == 1
     assert freezes[0].hosts == 3
     assert freezes[0].start == T0 + 10
     assert 11 <= freezes[0].seconds <= 14
+
+
+def test_a_freeze_soon_after_another_is_merged_but_a_later_one_is_not() -> None:
+    detector = Detector(HOSTS, need=2, min_s=5, max_s=60)
+    gaps: dict[str, list[tuple[int, int]]] = {
+        "plug-a": [(10, 22), (28, 36), (100, 112)],
+        "plug-b": [(10, 22), (28, 36), (100, 112)],
+    }
+    freezes = []
+    for s in range(150):
+        for host in HOSTS:
+            off = any(a <= s < b for a, b in gaps.get(host, []))
+            detector.record(host, T0 + s, not off)
+        if (f := detector.check(T0 + s + 0.5)) is not None:
+            freezes.append(f)
+    assert len(freezes) == 2
+    assert freezes[0].start == T0 + 10
+    assert 25 <= freezes[0].seconds <= 28
+    assert freezes[1].start == T0 + 100
 
 
 def test_one_device_alone_is_not_a_freeze() -> None:
@@ -63,7 +82,7 @@ def test_short_blips_and_long_outages_are_not_counted() -> None:
 def test_a_device_switched_off_does_not_mask_or_cause_freezes() -> None:
     detector = Detector(HOSTS, need=2, min_s=5, max_s=60)
     # plug-c is off for the whole run; plug-a and plug-b freeze together once
-    freezes = feed(detector, {"plug-c": (0, 400), "plug-a": (300, 312), "plug-b": (300, 312)}, 330)
+    freezes = feed(detector, {"plug-c": (0, 400), "plug-a": (300, 312), "plug-b": (300, 312)}, 340)
     assert [f.hosts for f in freezes] == [2]
 
 

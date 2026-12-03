@@ -1,21 +1,35 @@
 #!/bin/sh
 # keepalived notify script: alert when DNS fails over. Arguments: TYPE NAME STATE.
-# Set NTFY_URL and PRIMARY_HOST (the primary's hostname) in /etc/default/keepalived-notify.
+# Set NTFY_URL, PRIMARY_HOST (the primary's hostname), DNS_VIP (the shared address) and
+# CHECK_NAME (a local record, as in check-pihole-dns) in /etc/default/keepalived-notify.
 # The last state is kept in /run so a FAULT on the node that was not holding the address is
 # reported as "backup unavailable" (normal priority) rather than as a failover.
 # shellcheck disable=SC1091
 [ -r /etc/default/keepalived-notify ] && . /etc/default/keepalived-notify
 [ -n "${NTFY_URL:-}" ] || exit 0
 host=$(hostname)
+DNS_VIP=${DNS_VIP:-}; CHECK_NAME=${CHECK_NAME:-pi.hole}
 state_file=/run/keepalived-dns.state
 prev=$(cat "$state_file" 2>/dev/null)
 echo "$3" > "$state_file"
-title="DNS failover"; prio=high; tags=warning
+title="DNS failover"; prio=high; tags=warning; msg=
 case "$3" in
   MASTER) [ "$host" = "${PRIMARY_HOST:-}" ] && exit 0   # the primary taking its address back is normal
           msg="$host now holds the shared DNS address - the primary Pi-hole is not answering." ;;
   FAULT)  if [ "$prev" = MASTER ]; then
-            msg="$host's Pi-hole failed its health check and gave up the shared DNS address."
+            # Give the other Pi-hole up to 6 s to take the address over. If it is answering on it
+            # (for example while the other node reboots, or during a blocklist reload), DNS was fine.
+            i=0
+            while [ -n "$DNS_VIP" ] && [ $i -lt 6 ]; do
+              if ! ip -4 addr show | grep -q " $DNS_VIP/" &&
+                 dig @"$DNS_VIP" +short +time=1 +tries=1 "$CHECK_NAME" | grep -q '^[0-9]'; then
+                title="DNS moved to the other Pi-hole"; prio=default; tags=information_source
+                msg="$host's Pi-hole failed its health check, so it handed the shared DNS address to the other Pi-hole, which is answering. DNS was unaffected."
+                break
+              fi
+              sleep 1; i=$((i + 1))
+            done
+            [ -n "${msg:-}" ] || msg="$host's Pi-hole failed its health check and gave up the shared DNS address, and no other Pi-hole is answering on it."
           else
             title="Backup DNS check failed"; prio=default; tags=information_source
             msg="$host's Pi-hole failed its health check. It was not holding the shared DNS address, so DNS was unaffected."

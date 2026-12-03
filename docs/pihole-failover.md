@@ -52,7 +52,13 @@ Install `keepalived` on both machines and use the files in
 so an internet outage does not make both look unhealthy. The notify script sends an ntfy alert on
 failover. It remembers each node's last state, so when the standby's health check fails while the
 primary still holds the address, the alert is a normal-priority "Backup DNS check failed - DNS was
-unaffected" rather than a high-priority failover.
+unaffected" rather than a high-priority failover. When the node holding the address fails its check,
+the script waits up to 6 s to see whether the other Pi-hole has taken the address over and answers on
+it. If it has, the alert is a normal-priority "DNS moved to the other Pi-hole". That happens when the
+primary reboots: the standby holds the address meanwhile, and its check can fail briefly (for example
+during a blocklist reload as a sync runs) at the moment the primary takes the address back. Set
+`NTFY_URL`, `PRIMARY_HOST`, `DNS_VIP` and `CHECK_NAME` in `/etc/default/keepalived-notify`; without
+`DNS_VIP`, every such fault stays high priority.
 
 ## 4. Hand out the shared address
 

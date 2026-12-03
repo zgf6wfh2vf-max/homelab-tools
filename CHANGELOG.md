@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+* `examples/keepalived/keepalived-notify-ntfy`: when the node holding the shared DNS address fails
+  its health check, the script now checks for up to 6 s whether the other Pi-hole has taken the
+  address and answers on it. If so, it sends a normal-priority "DNS moved to the other Pi-hole"
+  instead of a high-priority failover. This was a false alarm at the end of every primary reboot.
+  It needs the new `DNS_VIP` setting (and `CHECK_NAME`).
+
 ## 0.18.1
 
 * `wifi-watch` no longer counts one freeze twice. As a freeze ended, devices caught up unevenly,

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Packaging: the licence is now an SPDX expression (`license = "MIT"` with `license-files`), which
+  needs setuptools 77 or later, and the deprecated licence classifier is gone. CI sets git's default
+  branch name before checkout, which silences git's hint about it.
+
 * `examples/keepalived/keepalived-notify-ntfy`: when the node holding the shared DNS address fails
   its health check, the script now checks for up to 6 s whether the other Pi-hole has taken the
   address and answers on it. If so, it sends a normal-priority "DNS moved to the other Pi-hole"

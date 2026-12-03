@@ -11,6 +11,8 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
     steps:
+      - name: Quiet git's default-branch hint
+        run: git config --global init.defaultBranch main
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:

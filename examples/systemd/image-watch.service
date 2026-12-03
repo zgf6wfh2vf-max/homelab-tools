@@ -1,0 +1,21 @@
+# image-watch.service - list running containers whose image has a newer version in its registry
+# Install: see docs/image-watch.md. Settings live in /etc/homelab-tools/image-watch.env.
+[Unit]
+Description=Container image update check
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/homelab-tools/bin/image-watch
+EnvironmentFile=/etc/homelab-tools/image-watch.env
+# Reading the Docker socket needs the docker group (close to root), so use a throwaway user that
+# has only that, plus a group that may write STATUS_DIR if you use one (e.g. "docker homelab").
+DynamicUser=yes
+SupplementaryGroups=docker
+StateDirectory=image-watch
+ReadWritePaths=-/var/lib/homelab-status
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.19.0
+
+* New `image-watch`: once a day, lists running containers whose image has a newer version in its
+  registry (a `HEAD` request per image, which Docker Hub doesn't count towards its pull limit). It
+  sends a reminder when one has been behind for a week, then weekly. Diun alerts only once, when a
+  tag changes. A missed alert had left Pi-hole three weeks behind, and three other containers were
+  found behind on the first run. Metrics are labelled by host, and the status file covers every
+  host that reports to the same VictoriaMetrics.
 
 * Packaging: the licence is now an SPDX expression (`license = "MIT"` with `license-files`), which
   needs setuptools 77 or later, and the deprecated licence classifier is gone. CI sets git's default

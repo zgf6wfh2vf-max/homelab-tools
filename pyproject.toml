@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "homelab-tools"
-version = "0.18.1"
+version = "0.19.0"
 description = "Small, read-only monitors for a home lab: Octopus Energy costs, Solis inverters, FlashForge AD5X, tado, Pod Point, Pi-hole threat alerts, OpenCanary, battery, tariff, usage server health, powerline and broadband checks, and backup restore tests - feeding ntfy, VictoriaMetrics and dashboards."
 readme = "README.md"
 authors = [{ name = "Rich Spokes" }]
@@ -46,6 +46,7 @@ powerline-monitor = "homelab_tools.powerline.monitor:main"
 internet-monitor = "homelab_tools.internet.monitor:main"
 ipv6-watch = "homelab_tools.ipv6.watch:main"
 wifi-watch = "homelab_tools.wifi.watch:main"
+image-watch = "homelab_tools.images.watch:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

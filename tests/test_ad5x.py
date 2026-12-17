@@ -170,3 +170,37 @@ def test_tracker_persistence_round_trip(tmp_path) -> None:
 def test_nice_name() -> None:
     assert nice_name("/data/crystal_dragon.3mf") == "crystal dragon"
     assert nice_name("") == "-"
+
+
+def test_failed_polls_while_the_printer_answers_ping_never_lose_the_job() -> None:
+    t = JobTracker()
+    t.step(status(pct=0), 0)
+    for i in range(1, 11):  # five minutes of refused polls, but the printer is on
+        assert titles(t.step(None, i * 30, reachable=True)) == []
+    assert t.job is not None and t.misses == 0 and t.state == "printing"
+    assert titles(t.step(None, 330, reachable=False)) == []  # now really gone: counts from here
+    assert titles(t.step(None, 360, reachable=False)) == []
+    assert titles(t.step(None, 390, reachable=False)) == ["Printer went offline mid-print"]
+
+
+def test_answers_ping() -> None:
+    import subprocess
+
+    from homelab_tools.ad5x.protocol import answers_ping
+
+    calls: list[list[str]] = []
+
+    def fake(rc: int):
+        def run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, rc, b"", b"")
+
+        return run
+
+    def missing(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        raise FileNotFoundError("ping")
+
+    assert answers_ping("p", run=fake(0)) is True
+    assert answers_ping("p", run=fake(1)) is False
+    assert answers_ping("p", run=missing) is None
+    assert calls[0][0] == "ping" and calls[0][-1] == "p"

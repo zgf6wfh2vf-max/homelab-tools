@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 import socket
+import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -143,3 +144,20 @@ def read_status(
     finally:
         sock.close()
     return parse_status(*replies)
+
+
+def answers_ping(
+    host: str, run: Callable[..., subprocess.CompletedProcess[bytes]] = subprocess.run
+) -> bool | None:
+    """Whether ``host`` answers any of 3 pings (2 s each); ``None`` if ``ping`` can't be run here.
+
+    Tells a printer that is switched off apart from one that is on but refusing the control port
+    (the touch screen, a slicer or a phone app holding it).
+    """
+    try:
+        done = run(
+            ["ping", "-n", "-q", "-c", "3", "-W", "2", host], capture_output=True, timeout=15, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.returncode == 0

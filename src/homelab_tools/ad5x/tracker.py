@@ -26,7 +26,8 @@ from homelab_tools.common.timefmt import duration, when
 HISTORY_DAYS = 30
 #: Consecutive failed polls before a running job counts as lost. The printer accepts one control
 #: connection at a time, so a single poll can be refused while the touch screen, a slicer or the
-#: printer's own cloud client is talking to it - about 1 poll in 15 during a print.
+#: printer's own cloud client is talking to it - about 1 poll in 15 during a print. A failed poll
+#: while the printer still answers ping doesn't count at all (see :meth:`JobTracker.step`).
 OFFLINE_AFTER = 3
 LABELS = {"off": "Off", "idle": "Idle", "printing": "Printing", "paused": "Paused", "done": "Finished"}
 
@@ -121,10 +122,17 @@ class JobTracker:
 
     # --- transitions -----------------------------------------------------------------------------
 
-    def step(self, status: PrinterStatus | None, now: float) -> list[Event]:
-        """Advance with one poll result and return the notifications it causes."""
+    def step(self, status: PrinterStatus | None, now: float, reachable: bool | None = None) -> list[Event]:
+        """Advance with one poll result and return the notifications it causes.
+
+        ``reachable`` says whether the printer answered ping after a failed poll (``None`` = not
+        checked). A printer that answers ping is on, just busy, so its job is kept without counting
+        a miss: only polls that fail *and* get no ping reply can end in "went offline mid-print".
+        """
         events: list[Event] = []
         if status is None and self.job is not None and self.state in ("printing", "paused"):
+            if reachable:
+                return events  # on but refusing the control port: keep the job, nothing to report
             self.misses += 1
             if self.misses < OFFLINE_AFTER:
                 return events  # probably just a refused connection: keep the job, decide next poll

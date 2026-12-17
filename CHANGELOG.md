@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.1
+
+* `ad5x-monitor`: when a poll fails mid-print, the monitor now pings the printer. If it answers, the
+  printer is on and only busy (the touch screen, a slicer or a phone app holding its single control
+  connection), so the job is kept and nothing counts towards "went offline mid-print". The alert now
+  needs 3 failed polls in a row *with no ping reply*. The journal records which it was, so a
+  drop-out can be told apart from a busy printer afterwards.
+
 ## 0.19.0
 
 * New `image-watch`: once a day, lists running containers whose image has a newer version in its

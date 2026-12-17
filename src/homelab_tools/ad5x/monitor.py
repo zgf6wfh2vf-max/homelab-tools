@@ -1,6 +1,8 @@
 """``ad5x-monitor``: watch a FlashForge AD5X and publish job progress, temperatures and events.
 
-Polls every 60 s (30 s while printing). See :mod:`homelab_tools.ad5x.tracker` for the job logic.
+Polls every 60 s (30 s while printing). When a poll fails mid-print it pings the printer, so a
+printer that is on but busy is never reported as offline. See :mod:`homelab_tools.ad5x.tracker`
+for the job logic.
 
 Settings (environment):
 
@@ -19,7 +21,7 @@ import logging
 import time
 from pathlib import Path
 
-from homelab_tools.ad5x.protocol import read_status
+from homelab_tools.ad5x.protocol import answers_ping, read_status
 from homelab_tools.ad5x.tracker import JobTracker
 from homelab_tools.common.config import Outputs, env_int, env_str
 from homelab_tools.common.metrics import Sample, VictoriaMetrics
@@ -58,7 +60,16 @@ def main() -> None:
     while True:
         now = time.time()
         status = read_status(host, port)
-        for event in tracker.step(status, now):
+        reachable = None
+        if status is None and tracker.job is not None and tracker.state in ("printing", "paused"):
+            reachable = answers_ping(host)
+            log.info(
+                "poll failed mid-print: %s",
+                {True: "printer answers ping (busy)", False: "no ping reply", None: "ping unavailable"}[
+                    reachable
+                ],
+            )
+        for event in tracker.step(status, now, reachable):
             notifier.send(event.title, event.message, priority=event.priority, tags=event.tags)
         write_status(outputs.status_dir, "printer", tracker.display(status, now))
         vm.write([Sample("printer", tracker.metrics(status))])

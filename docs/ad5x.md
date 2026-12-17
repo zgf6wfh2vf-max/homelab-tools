@@ -13,7 +13,14 @@ slicers and the touch screen keep working mid-print.
 | Job finishes | "Print finished", with duration when the start was seen |
 | Job paused (e.g. filament runout) | "Print paused" (high priority) |
 | Job stops early | "Print stopped" |
-| Printer disappears **mid-print** (3 failed polls in a row) | "Printer went offline mid-print" (high priority) - power cut, tripped plug |
+| Printer disappears **mid-print** (3 failed polls in a row, with no ping reply) | "Printer went offline mid-print" (high priority) - power cut, tripped plug |
+
+The printer takes one control connection at a time, so a poll is sometimes refused while the touch
+screen, a slicer or a phone app is talking to it. When a poll fails mid-print the monitor pings the
+printer: if it answers, the printer is on and only busy, so the job is kept and nothing counts
+towards the alert. The journal says which it was (`poll failed mid-print: printer answers ping
+(busy)` or `no ping reply`). The service user needs to be able to run `ping`; Debian allows that by
+default. Where it can't, the monitor falls back to counting failed polls.
 
 The finish estimate extrapolates from progress: with a known start, `elapsed / progress − elapsed`;
 when the monitor joins a print already running, from the rate of progress since joining. Progress is

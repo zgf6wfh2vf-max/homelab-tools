@@ -95,7 +95,7 @@ class AccessToken:
                 f"tado refused the refresh token ({reply.get('error')}); run tado-auth again"
             )
         self.store.save(reply["refresh_token"])
-        self._token = reply["access_token"]
+        self._token = str(reply["access_token"])
         self._expires = self._clock() + float(reply.get("expires_in", 600))
         return self._token
 
